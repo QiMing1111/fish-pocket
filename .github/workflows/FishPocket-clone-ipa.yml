@@ -124,6 +124,9 @@ jobs:
           DSH_LEGACY_URL_SCHEME: ${{ steps.id.outputs.legacy }}
           DSH_DISPLAY_NAME: ${{ steps.id.outputs.name }}
           DSH_EDITION: ${{ inputs.edition }}
+          # 大陆版 Release 的「Check content producer code」脚本阶段要求非空（AIGC 图片标注的出品方代码，
+          # 27 位、第 23 位为 1）；不设就报错退出。这里只是占位，装的是自己的分身/自用包。
+          FISH_POCKET_CONTENT_PRODUCER: "000000000000000000000010000"
         run: |
           set -euo pipefail
           cd app
