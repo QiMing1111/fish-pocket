@@ -223,7 +223,19 @@ jobs:
           APP="app/build/DshIOS-$N.xcarchive/Products/Applications/DshIOS.app"
           test -d "$APP"
           rm -rf out && mkdir -p out/Payload
-          cp -R "$APP" "out/Payload/FishPocket$N.app"
+          # -L: follow symlinks. npm's file: dependency node_modules/node-addon-require-builtin-ios-arm64 is a
+          # symlink to ../../shims/...; sideloading tools on iOS lose symlinks when they unzip, and then the
+          # engine dies at boot with "No usable native binding found for node-addon-require-builtin-ios-arm64".
+          # Materialising them here keeps that package a real directory inside the IPA.
+          cp -RL "$APP" "out/Payload/FishPocket$N.app"
+          NP=$(find "out/Payload/FishPocket$N.app" -type d -name nodejs-project | head -1)
+          echo "nodejs-project at: $NP"
+          test -n "$NP"
+          test -f "$NP/node_modules/node-addon-require-builtin-ios-arm64/index.js"
+          test -f "$NP/shims/node-addon-require-builtin-ios-arm64/index.js"
+          # the copy changed the sealed resources: sign the copied app again (ad-hoc) before zipping
+          codesign --force --deep --sign - --timestamp=none "out/Payload/FishPocket$N.app"
+          codesign --verify --deep --strict "out/Payload/FishPocket$N.app"
           (cd out && zip -qry "../FishPocket-clone-$N.ipa" Payload)
           ls -lh "FishPocket-clone-$N.ipa"
           shasum -a 256 "FishPocket-clone-$N.ipa" | tee "FishPocket-clone-$N.ipa.sha256"
