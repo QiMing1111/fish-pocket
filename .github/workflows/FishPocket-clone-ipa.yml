@@ -27,6 +27,10 @@ on:
         description: "DSH_EDITION：cn 或 global"
         required: false
         default: cn
+      only:
+        description: "只构建指定编号（1-5；留空 = 按 count 构建 1..count）"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -40,6 +44,12 @@ jobs:
     steps:
       - id: ns
         run: |
+          only="${{ inputs.only }}"
+          if [ -n "$only" ]; then
+            case "$only" in 1|2|3|4|5) ;; *) echo "bad only"; exit 1 ;; esac
+            echo "ns=[$only]" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           count="${{ inputs.count }}"
           case "$count" in 1|2|3|4|5) ;; *) count=2 ;; esac
           ns="["
