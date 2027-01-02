@@ -137,8 +137,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "build/DshIOS-${{ matrix.n }}.xcarchive" \
             -skipPackagePluginValidation \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES CODE_SIGN_IDENTITY="-" \
-            CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             "DSH_BUNDLE_ID=$DSH_BUNDLE_ID" \
             "DSH_APP_GROUP=$DSH_APP_GROUP" \
             "DSH_URL_SCHEME=$DSH_URL_SCHEME" \
@@ -146,6 +145,19 @@ jobs:
             "DSH_DISPLAY_NAME=$DSH_DISPLAY_NAME" \
             "DSH_EDITION=$DSH_EDITION" \
             archive
+
+      # xcodebuild refuses ad-hoc for the iOS SDK ("Ad Hoc code signing is not allowed with SDK 'iOS 27.2'").
+      # The unsigned archive has no code-signature slot for a re-signer to replace, so sign it here with
+      # codesign: nested code (frameworks, dylibs, extensions, watch app) first, then the app itself.
+      - name: Ad-hoc codesign the archive (fills the signature slots)
+        run: |
+          set -euo pipefail
+          N="${{ matrix.n }}"
+          APP="app/build/DshIOS-$N.xcarchive/Products/Applications/DshIOS.app"
+          test -d "$APP"
+          codesign --force --deep --sign - --timestamp=none "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          echo "ad-hoc signed OK"
 
       - name: Package IPA
         run: |
